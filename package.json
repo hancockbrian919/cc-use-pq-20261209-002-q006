@@ -1,0 +1,9 @@
+{
+  "name":"keystroke-workbench",
+  "private":true,
+  "version":"1.0.0",
+  "type":"module",
+  "engines":{"node":"22.23.4"},
+  "scripts":{"start":"node studio.js serve","test":"node --test tests/*.test.js","build":"node studio.js build","acceptance":"node studio.js verify"},
+  "dependencies":{"playwright-core":"1.56.0","rollup":"3.29.5"}
+}

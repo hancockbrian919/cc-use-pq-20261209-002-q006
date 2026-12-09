@@ -1,0 +1,3 @@
+.build/
+.studio/
+node_modules/
