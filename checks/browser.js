@@ -61,7 +61,7 @@ export async function inspectJourney(browser, origin, delivery, width = 1200) {
     await page.goto(origin + '/?delivery=' + delivery);
     await viewReady(page, 'overview');
     const initial = await browserSample(page, cdp, 'overview');
-    const overview = await page.locator('#view tbody').first().innerText();
+    const overview = await page.locator('#full-config-table').textContent();
     await page.getByRole('button', { name: '编辑绑定' }).click();
     await viewReady(page, 'editor');
     const editor = await browserSample(page, cdp, 'editor');
@@ -91,13 +91,17 @@ function newlyLoaded(earlier, current) {
   return current.scripts.filter(script => !earlierPaths.has(script.path)).map(script => script.path);
 }
 
+export const INITIAL_SCRIPT_BUDGET = 12 * 1024;
+
 export function verifyParity(full, split) {
   assert.deepEqual(full.business, split.business);
   assert.equal(full.initial.layout.width, split.initial.layout.width);
   assert.equal(full.initial.layout.height, split.initial.layout.height);
   assert.equal(full.initial.scripts.length, 1);
   assert.equal(split.initial.scripts.length, 1);
-  assert.ok(split.initial.jsBytes > 0 && split.initial.jsBytes < full.initial.jsBytes * 0.66);
+  assert.ok(split.initial.jsBytes > 0 && split.initial.jsBytes <= INITIAL_SCRIPT_BUDGET,
+    '按需入口在正式配置可查询时传输 ' + split.initial.jsBytes + ' 字节，超过 12 KiB');
+  assert.ok(split.initial.jsBytes < full.initial.jsBytes, '按需首屏脚本应小于整包版本');
   assert.deepEqual(newlyLoaded(full.initial, full.trial), []);
   assert.ok(newlyLoaded(split.initial, split.editor).some(path => path.includes('/editor-')));
   assert.ok(newlyLoaded(split.editor, split.trial).some(path => path.includes('/trial-view-')));

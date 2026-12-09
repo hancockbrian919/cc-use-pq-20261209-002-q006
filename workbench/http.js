@@ -73,6 +73,9 @@ async function profileRoute(studio, request, reply, url, id, operation) {
     case 'history':
       requiredMethod(request, 'GET');
       return json(reply, 200, studio.history(id));
+    case 'query':
+      requiredMethod(request, 'POST');
+      return json(reply, 200, studio.query(id, await bodyFrom(request)));
     case 'export': {
       requiredMethod(request, 'GET');
       const record = studio.export(id, versionFrom(url));
@@ -119,13 +122,16 @@ export async function createWorkbench(studio, release, log = console) {
       const asset = release.find(path);
       if (asset) {
         requiredMethod(request, 'GET');
+        const acceptsGzip = /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
+        const body = acceptsGzip && asset.gzip ? asset.gzip : asset.body;
         const headers = {
           'Content-Type': 'text/javascript; charset=utf-8',
           'Cache-Control': asset.kind === 'entry' ? 'no-cache' : 'public, max-age=31536000, immutable',
           'ETag': asset.etag,
+          ...(body === asset.gzip ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
         };
         if (request.headers['if-none-match'] === asset.etag) return respond(reply, 304, '', headers);
-        return respond(reply, 200, asset.body, headers);
+        return respond(reply, 200, body, headers);
       }
       if (path === '/api/catalog') {
         requiredMethod(request, 'GET');

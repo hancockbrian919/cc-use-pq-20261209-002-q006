@@ -1,6 +1,7 @@
 import { changesMatter, describeChanges, inspectDraft, MappingError } from '../mapping/bindings.js';
 import { runTrial } from '../mapping/trial.js';
-import { getCatalog } from '../mapping/devices.js';
+import { analyzeQuery, QueryError, QUERY_SCOPES } from '../mapping/query.js';
+import { getCatalog, hasScope } from '../mapping/devices.js';
 import { sampleTrials } from './fixtures.js';
 import { WorkbenchError } from './ledger.js';
 
@@ -39,6 +40,23 @@ export class Studio {
 
   history(id) {
     return this.ledger.history(id);
+  }
+
+  query(id, request) {
+    const scope = request?.scope;
+    if (!hasScope(scope) || scope === 'all' || !QUERY_SCOPES.includes(scope)) {
+      throw new WorkbenchError(400, 'query-scope', '请选择撰写、排版或演示中的一个当前场景');
+    }
+    const version = request?.version === undefined ? undefined : readBase(request.version);
+    const record = this.ledger.get(id, version);
+    const keyword = typeof request?.keyword === 'string' ? request.keyword : '';
+    try {
+      const analysis = analyzeQuery(record.version.snapshot, scope, keyword);
+      return { id, version: record.version.number, ...analysis };
+    } catch (error) {
+      if (error instanceof QueryError) throw new WorkbenchError(400, error.code, error.message);
+      throw error;
+    }
   }
 
   preview(id, request) {

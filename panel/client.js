@@ -26,6 +26,7 @@ export function clientFor(id, signal) {
   return {
     read: version => request(base + (version === undefined ? '' : '?version=' + encodeURIComponent(version)), undefined, signal),
     history: () => request(base + '/history', undefined, signal),
+    query: body => request(base + '/query', body, signal),
     preview: body => request(base + '/preview', body, signal),
     publish: body => request(base + '/publish', body, signal),
     trial: body => request(base + '/trial', body, signal),

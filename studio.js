@@ -30,6 +30,11 @@ switch (command) {
     await verify();
     break;
   }
+  case 'verify-query': {
+    const { verifyQuery } = await import('./checks/query-acceptance.js');
+    console.log(JSON.stringify(await verifyQuery(), null, 2));
+    break;
+  }
   default:
     throw new Error('可用命令为 serve、build 与 verify');
 }

@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "bundles": {
+    "full": [
+      {
+        "file": "entry.js",
+        "module": "entry.js",
+        "kind": "entry",
+        "bytes": 19589,
+        "sha256": "19dfd856977948886335c24c38e8d2106d54aee523251f21e12b6aebaa02d6f4"
+      }
+    ],
+    "split": [
+      {
+        "file": "editor-7195db9c.js",
+        "module": "editor.js",
+        "kind": "feature",
+        "bytes": 3886,
+        "sha256": "9994c7b8f72028fadc11e51fcea838f681985cb8005080170a17c86459a9ede1"
+      },
+      {
+        "file": "entry.js",
+        "module": "entry.js",
+        "kind": "entry",
+        "bytes": 12275,
+        "sha256": "7d3345963267cad10695805ad9355bf8584c3493c4f1ee05c7d4f95dcd1dc3cf"
+      },
+      {
+        "file": "trial-view-992ba52d.js",
+        "module": "trial-view.js",
+        "kind": "feature",
+        "bytes": 3578,
+        "sha256": "06a8fd50142eb02bc4954a4cf51948cfef4101177b730432e2a5173a968f8dcb"
+      }
+    ]
+  }
+}

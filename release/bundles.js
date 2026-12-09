@@ -1,5 +1,6 @@
 import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rollup } from 'rollup';
@@ -8,8 +9,44 @@ export const modes = ['full', 'split'];
 
 const checksum = contents => createHash('sha256').update(contents).digest('hex');
 
+// 生产构建压缩每个 chunk：线传输字节是 12 KiB 预算的计量对象，压缩是常规发布手段。
+// terser 是构建期开发依赖；缺失时退回未压缩产物（HTTP gzip 仍会压缩传输）。
+let terserModule;
+async function loadTerser() {
+  if (terserModule === undefined) {
+    try {
+      terserModule = await import('terser');
+    } catch {
+      terserModule = null;
+    }
+  }
+  return terserModule;
+}
+
+function minifyChunks() {
+  return {
+    name: 'terser-minify',
+    async renderChunk(code) {
+      const terser = await loadTerser();
+      if (!terser) return null;
+      const result = await terser.minify(code, {
+        module: true,
+        ecma: 2022,
+        compress: { passes: 2 },
+        mangle: true,
+        format: { ecma: 2022, comments: false },
+      });
+      if (result.error) throw result.error;
+      return { code: result.code, map: null };
+    },
+  };
+}
+
 async function buildMode(mode, dir) {
-  const bundle = await rollup({ input: fileURLToPath(new URL('../panel/entry.js', import.meta.url)) });
+  const bundle = await rollup({
+    input: fileURLToPath(new URL('../panel/entry.js', import.meta.url)),
+    plugins: [minifyChunks()],
+  });
   try {
     const { output } = await bundle.write({
       dir,
@@ -65,7 +102,12 @@ export async function openRelease(path) {
       if (contents.byteLength !== asset.bytes || checksum(contents) !== asset.sha256) {
         throw new Error('发布资源无法通过清单校验 ' + url);
       }
-      files.set(url, { body: contents, etag: '"' + asset.sha256 + '"', kind: asset.kind });
+      files.set(url, {
+        body: contents,
+        gzip: gzipSync(contents, { level: 9 }),
+        etag: '"' + asset.sha256 + '"',
+        kind: asset.kind,
+      });
     }
   }
   return {
